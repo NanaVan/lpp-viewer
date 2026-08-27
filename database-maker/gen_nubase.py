@@ -27,6 +27,7 @@ def gen_nubase():
                 TYPE        TEXT        NOT NULL,
                 MASS        DOUBLE,
                 MASSACC     REAL,
+                BINDING_ENERGY DOUBLE,
                 SOURCE      TEXT,
                 JPI         TEXT,
                 HALFLIFE    TEXT,
@@ -53,21 +54,25 @@ def gen_nubase():
                 while True:
                     if mass == " ":
                         break
+                    binding_energy_ev = 0.0
                     if Z == 0 and Q == 0:
                         _mass =  mass
+                        binding_energy_ev = 0.0
                         pass
                     elif Z==Q and (len(bind_eng[(bind_eng['Element']==element.split(" ")[0])&(bind_eng['Q']==0)]) > 0):
                         #print("{:}: {:}".format(element.split(" ")[0], Q))
                         _mass = mass - Q*me + bind_eng[(bind_eng['Element']==element.split(" ")[0])&(bind_eng['Q']==0)]["Binding Energy"].values[0]/1e3*keV2u
+                        binding_energy_ev = bind_eng[(bind_eng['Element']==element.split(" ")[0])&(bind_eng['Q']==0)]["Binding Energy"].values[0]
                     elif Q>0 and len(bind_eng[(bind_eng['Element']==element.split(" ")[0])&(bind_eng['Q']==Q)]) > 0:
                         #print("{:}: {:}".format(element.split(" ")[0], Q))
                         _mass = mass - Q*me + (bind_eng[(bind_eng['Element']==element.split(" ")[0])&(bind_eng['Q']==0)]["Binding Energy"].values[0] - bind_eng[(bind_eng['Element']==element.split(" ")[0])&(bind_eng['Q']==Q)]["Binding Energy"].values[0])/1e3*keV2u
+                        binding_energy_ev = bind_eng[(bind_eng['Element']==element.split(" ")[0])&(bind_eng['Q']==0)]["Binding Energy"].values[0] - bind_eng[(bind_eng['Element']==element.split(" ")[0])&(bind_eng['Q']==Q)]["Binding Energy"].values[0]
                         jpi = ''
                         decay_mode = ''
                     else:
                         break
-                    c.execute("INSERT INTO IONICDATA (A,ELEMENT,Q,Z,N,ISOMERIC,TYPE,MASS,MASSACC,SOURCE,HALFLIFE, JPI, DECAYMODE)\
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (A, element, Q, Z, A-Z, isomer_state, orb_e[int(Z-Q)], _mass, mass_accuracy, source, half_life, jpi, decay_mode))
+                    c.execute("INSERT INTO IONICDATA (A,ELEMENT,Q,Z,N,ISOMERIC,TYPE,MASS,MASSACC,BINDING_ENERGY,SOURCE,HALFLIFE, JPI, DECAYMODE)\
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (A, element, Q, Z, A-Z, isomer_state, orb_e[int(Z-Q)], _mass, mass_accuracy, binding_energy_ev, source, half_life, jpi, decay_mode))
                     Q -= 1
         conn.commit()
         conn.close()
